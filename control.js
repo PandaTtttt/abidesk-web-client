@@ -29,9 +29,12 @@
 
   function loadMouseMode() {
     try {
-      if (window.localStorage.getItem(MOUSE_MODE_STORAGE_KEY) === "absolute") return "absolute";
+      const saved = window.localStorage.getItem(MOUSE_MODE_STORAGE_KEY);
+      if (saved === "absolute" || saved === "relative") return saved;
     } catch (_) { /* Storage may be disabled. */ }
-    return "relative";
+    // With a real mouse, Pointer Lock would keep the pointer in the remote
+    // screen; it moves freely out of it in absolute mode.
+    return window.matchMedia?.("(hover: hover) and (pointer: fine)").matches ? "absolute" : "relative";
   }
 
   const POINTER_INSET = 18;
