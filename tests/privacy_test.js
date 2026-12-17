@@ -127,6 +127,9 @@ test("privacy host failures and stale state warnings match Android", () => {
   assert.equal(screen.lastHostFailure, null);
   assert.equal(screen.sessionWarning(1000), "");
 
+  screen.setInteractiveStage("lock-screen");
+  assert.equal(screen.desktopAvailable, false);
+  assert.equal(screen.interactiveStage, "lock-screen");
   screen.setInteractiveStage("secure-desktop");
   assert.equal(screen.desktopAvailable, false);
   assert.equal(screen.canToggle(1000), false);
@@ -134,6 +137,7 @@ test("privacy host failures and stale state warnings match Android", () => {
   assert.equal(screen.sessionWarning(1000), "暂时无法确认隐私保护，被控电脑前的人可能看到你的操作。");
   screen.setInteractiveStage("");
   assert.equal(screen.desktopAvailable, true);
+  assert.equal(screen.interactiveStage, "");
 
   screen.receive(status({ state: 3, revision: 5, overlay_active: true }), 2000);
   assert.equal(screen.sessionWarning(2000), "");
@@ -162,6 +166,13 @@ test("privacy reports unsupported reason and local unlock notice", () => {
   unlock.receive(status({ state: 3, revision: 4, overlay_active: true, local_unlock_revision: 3 }), 1000);
   assert.equal(unlock.unlockNotice, false);
   assert.equal(unlock.localUnlockAllowed, true);
+});
+
+test("web session declares the Mac locked hint above the remote view", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  assert.match(html, /id="host-locked-hint"[^>]*>Mac 已锁屏，请输入开机密码解锁</);
+  const client = fs.readFileSync(path.join(__dirname, "../web_client.js"), "utf8");
+  assert.match(client, /message\.host_info\.platform/);
 });
 
 test("privacy commands use the Android wire format", () => {

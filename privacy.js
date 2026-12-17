@@ -19,6 +19,7 @@
   class RemotePrivacyScreen {
     constructor() {
       this.desktopAvailable = true;
+      this.interactiveStage = "";
       this.received = false;
       this.supported = false;
       this.inputBlockSupported = false;
@@ -42,7 +43,8 @@
     }
 
     setInteractiveStage(stage) {
-      this.desktopAvailable = !["lock-screen", "credential-ui", "secure-desktop"].includes(stage);
+      this.interactiveStage = typeof stage === "string" ? stage : "";
+      this.desktopAvailable = !["lock-screen", "credential-ui", "secure-desktop"].includes(this.interactiveStage);
     }
 
     receive(message, now) {

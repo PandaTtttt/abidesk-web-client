@@ -243,6 +243,12 @@
         warningEl.hidden = !warning || !this.active;
         if (warningEl.textContent !== warning) warningEl.textContent = warning;
       }
+      const hostLockedEl = byId("host-locked-hint");
+      if (hostLockedEl) {
+        hostLockedEl.hidden = !this.active || !privacy ||
+          privacy.interactiveStage !== "lock-screen" ||
+          window.CrossDeskRemotePlatform !== "macos";
+      }
       if (!show) {
         if (feedbackEl) { feedbackEl.hidden = true; feedbackEl.textContent = ""; }
         return;

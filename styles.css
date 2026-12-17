@@ -686,6 +686,27 @@ video {
   pointer-events: none;
   box-shadow: 0 4px 16px #0004;
 }
+.host-locked-hint {
+  position: fixed;
+  top: calc(12px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  box-sizing: border-box;
+  max-width: min(520px, calc(100vw - 24px));
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: #25262b;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 4px 16px #0004;
+}
+.privacy-warning:not([hidden]) + .host-locked-hint {
+  top: calc(58px + var(--safe-top));
+}
 .session-tile svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 #session-fixed-pointer .pointer-shackle {
   transform-box: view-box;

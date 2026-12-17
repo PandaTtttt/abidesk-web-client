@@ -1389,6 +1389,8 @@ function createPeerConnection() {
   peer.crossdeskPrivacy = window.CrossDeskPrivacyScreen?.RemotePrivacyScreen
     ? new window.CrossDeskPrivacyScreen.RemotePrivacyScreen() : null;
   window.CrossDeskPrivacy = peer.crossdeskPrivacy;
+  window.CrossDeskRemotePlatform = "";
+  peer.crossdeskRemotePlatform = "";
   peer.crossdeskDisplayResolutions = createDisplayResolutionSession(peer);
   peer.crossdeskFiles = window.CrossDeskFileTransferSession
     ? new window.CrossDeskFileTransferSession(peer) : null;
@@ -1614,7 +1616,15 @@ function bindDataChannel(channel, peer) {
         peer.crossdeskPrivacy?.setInteractiveStage(typeof stage === "string" ? stage : "");
         window.CrossDeskSessionControls?.renderPrivacy();
       } else if (message?.type === 8) control.receiveCursorState(message.cursor_state);
-      else peer.crossdeskVideoSettings.receive(message);
+      else {
+        if (message?.type === 3 && message.host_info &&
+            typeof message.host_info.platform === "string") {
+          peer.crossdeskRemotePlatform = message.host_info.platform;
+          window.CrossDeskRemotePlatform = peer.crossdeskRemotePlatform;
+          window.CrossDeskSessionControls?.renderPrivacy();
+        }
+        peer.crossdeskVideoSettings.receive(message);
+      }
     } catch (_) { /* Ignore unrelated or malformed control messages. */ }
   });
   peer.crossdeskVideoSettings.bind(channel);
@@ -1859,6 +1869,7 @@ function teardownPeerConnection() {
   pc.crossdeskFiles?.close();
   pc.crossdeskClipboard?.close();
   if (window.CrossDeskPrivacy === pc.crossdeskPrivacy) window.CrossDeskPrivacy = null;
+  window.CrossDeskRemotePlatform = "";
   control.setDataChannel(null);
   window.CrossDeskSessionControls?.renderPrivacy();
 
