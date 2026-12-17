@@ -264,7 +264,8 @@
       if (control?.dataChannel !== this.channel) return;
       // Numeric control actions share the negotiated input epoch sequence.
       control.send({ type: 3, host_info: { host_name: "Web 浏览器", display_num: 0,
-        displays: [], supports_file_browser: !!this.local?.handle, platform: "unknown" } });
+        displays: [], supports_privacy_screen: true,
+        supports_file_browser: !!this.local?.handle, platform: "unknown" } });
     }
     selectLocal(local) {
       if (this.closed) return;

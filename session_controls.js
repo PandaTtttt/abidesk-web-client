@@ -41,12 +41,14 @@
       this.drag = null;
       this.suppressClick = false;
       this.fileRows = new Map();
+      this.privacyTimer = null;
       this.bindEvents();
       this.renderSettings(null);
       this.renderResolutions(null);
       this.setConnected(false);
       this.renderFiles(window.CrossDeskFiles);
       this.renderClipboard(window.CrossDeskClipboard);
+      this.renderPrivacy();
     }
 
     // Fixed overlays use the visual viewport so browser chrome, zoom and safe
@@ -116,9 +118,13 @@
       control.virtualMouse.manualPosition = null;
       control.hideVirtualKeyboard();
       this.close();
+      if (this.privacyTimer !== null) clearInterval(this.privacyTimer);
+      this.privacyTimer = setInterval(() => this.renderPrivacy(), 1000);
+      this.renderPrivacy();
     }
 
     stop() {
+      if (this.privacyTimer !== null) { clearInterval(this.privacyTimer); this.privacyTimer = null; }
       this.filePickerSession = null;
       window.CrossDeskFileManager?.hide();
       this.endDrag(null, true);
@@ -140,12 +146,14 @@
       }
       this.updateMouse();
       this.renderResolutions(window.CrossDeskDisplayResolutions);
+      this.renderPrivacy();
     }
 
     setVideoReady() {
       if (!this.active) return;
       this.videoReady = true;
       this.updateMouse();
+      this.renderPrivacy();
     }
 
     showPage(page) {
@@ -179,6 +187,7 @@
       this.renderNetwork(window.CrossDeskStats);
       this.renderFiles(window.CrossDeskFiles);
       this.renderClipboard(window.CrossDeskClipboard);
+      this.renderPrivacy();
       (page === "disconnect" ? byId("session-disconnect-cancel") : byId("session-menu-close")).focus({ preventScroll: true });
     }
 
@@ -192,6 +201,7 @@
       this.fileRows.clear();
       byId("file-transfer-list").replaceChildren();
       this.updateMouse();
+      this.renderPrivacy();
       if (panel.contains(document.activeElement)) orb.focus({ preventScroll: true });
     }
 
@@ -215,6 +225,43 @@
       byId("session-invert-wheel").setAttribute("aria-pressed", String(control.invertWheel));
       byId("session-mouse-mode-label").textContent = control.state.mobileControlMode === "relative" ? "相对鼠标" : "绝对鼠标";
       this.layout();
+      this.renderPrivacy();
+    }
+
+    renderPrivacy() {
+      const privacy = window.CrossDeskPrivacy;
+      const button = byId("session-privacy");
+      const warningEl = byId("privacy-warning");
+      const feedbackEl = byId("session-privacy-feedback");
+      if (!button) return;
+      const now = Date.now();
+      if (privacy) privacy.tick(now);
+      const show = this.active && !!privacy && privacy.desktopAvailable && !control.viewOnly;
+      button.hidden = !show;
+      const warning = show ? privacy.sessionWarning(now) : "";
+      if (warningEl) {
+        warningEl.hidden = !warning || !this.active;
+        if (warningEl.textContent !== warning) warningEl.textContent = warning;
+      }
+      if (!show) {
+        if (feedbackEl) { feedbackEl.hidden = true; feedbackEl.textContent = ""; }
+        return;
+      }
+      const action = privacy.active() ? "关闭隐私屏" : "开启隐私屏";
+      const statusText = privacy.status(now);
+      button.disabled = !this.connected || !privacy.canToggle(now);
+      button.setAttribute("aria-pressed", String(privacy.enabled(now)));
+      button.setAttribute("aria-label", `${action}，${statusText}`);
+      button.title = `${action}，${statusText}`;
+      const label = byId("session-privacy-label");
+      if (label) label.textContent = privacy.buttonTitle(now);
+      const feedback = privacy.feedback(now);
+      if (feedbackEl) {
+        const previous = feedbackEl.textContent;
+        feedbackEl.hidden = !feedback || this.page !== "main" || panel.hidden;
+        feedbackEl.textContent = feedback;
+        if (previous !== feedback) this.layout();
+      }
     }
 
     renderClipboard(clipboard) {
@@ -537,6 +584,7 @@
         if (context) session.requestDisplayResolution(context.owner, context.displayId, context.displayKey, { width, height });
         this.renderResolutions(window.CrossDeskDisplayResolutions);
       });
+      byId("session-privacy").addEventListener("click", () => session.requestPrivacyToggle());
       byId("session-view-only").addEventListener("click", () => {
         this.filePickerSession = null;
         control.setViewOnly(!control.viewOnly);

@@ -667,7 +667,25 @@ video {
 .session-landscape .session-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .connected-panel .session-tile { min-height: 64px; display: flex; flex-direction: column; gap: 6px; font-size: 11px; padding: 8px 2px; }
 #session-view-only[aria-pressed="true"], #session-fixed-pointer[aria-pressed="true"],
-#session-invert-wheel[aria-pressed="true"] { color: #1262b3; background: #e0edfc; }
+#session-invert-wheel[aria-pressed="true"], #session-privacy[aria-pressed="true"] { color: #1262b3; background: #e0edfc; }
+.privacy-warning {
+  position: fixed;
+  top: calc(12px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  box-sizing: border-box;
+  max-width: min(520px, calc(100vw - 24px));
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: #3b2f1e;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 4px 16px #0004;
+}
 .session-tile svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 #session-fixed-pointer .pointer-shackle {
   transform-box: view-box;
@@ -693,6 +711,7 @@ video {
 .session-detail { color: #737780; font-size: 11px; margin: 8px 0; }
 .session-feedback { margin: 8px 0 0; color: #8b5959; font-size: 12px; }
 .session-feedback:empty { display: none; }
+.privacy-feedback { overflow-wrap: anywhere; }
 #video-settings-retry { margin-top: 8px; }
 #display-id, #display-resolution { width: 100%; box-sizing: border-box; background: #eeeef2; color: #24262b; border: 0; padding: 10px; border-radius: 8px; }
 #display-resolution:disabled { opacity: .55; cursor: not-allowed; }

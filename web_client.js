@@ -1386,6 +1386,9 @@ function createPeerConnection() {
   peer.crossdeskRemoteDescriptionReady = false;
   peer.crossdeskIceDiagnostics = new BrowserIceDiagnostics(peer);
   peer.crossdeskVideoSettings = new BrowserVideoSettings(peer);
+  peer.crossdeskPrivacy = window.CrossDeskPrivacyScreen?.RemotePrivacyScreen
+    ? new window.CrossDeskPrivacyScreen.RemotePrivacyScreen() : null;
+  window.CrossDeskPrivacy = peer.crossdeskPrivacy;
   peer.crossdeskDisplayResolutions = createDisplayResolutionSession(peer);
   peer.crossdeskFiles = window.CrossDeskFileTransferSession
     ? new window.CrossDeskFileTransferSession(peer) : null;
@@ -1603,7 +1606,14 @@ function bindDataChannel(channel, peer) {
       else if (typeof data?.text === "function") data = await data.text();
       if (peer !== pc || channel !== control.dataChannel || typeof data !== "string" || data.length > 65536) return;
       const message = JSON.parse(data);
-      if (message?.type === 8) control.receiveCursorState(message.cursor_state);
+      if (message?.type === 10) {
+        peer.crossdeskPrivacy?.receive(message, Date.now());
+        window.CrossDeskSessionControls?.renderPrivacy();
+      } else if (message?.type === 5) {
+        const stage = message.service_status?.interactive_stage;
+        peer.crossdeskPrivacy?.setInteractiveStage(typeof stage === "string" ? stage : "");
+        window.CrossDeskSessionControls?.renderPrivacy();
+      } else if (message?.type === 8) control.receiveCursorState(message.cursor_state);
       else peer.crossdeskVideoSettings.receive(message);
     } catch (_) { /* Ignore unrelated or malformed control messages. */ }
   });
@@ -1848,7 +1858,9 @@ function teardownPeerConnection() {
   pc.crossdeskDisplayResolutions?.close();
   pc.crossdeskFiles?.close();
   pc.crossdeskClipboard?.close();
+  if (window.CrossDeskPrivacy === pc.crossdeskPrivacy) window.CrossDeskPrivacy = null;
   control.setDataChannel(null);
+  window.CrossDeskSessionControls?.renderPrivacy();
 
   try {
     pc.getSenders().forEach((sender) => sender.track?.stop?.());
@@ -2010,6 +2022,18 @@ window.CrossDeskSession = {
     if (control.viewOnly || resolutions !== pc?.crossdeskDisplayResolutions ||
         elements.displaySelect?.value !== String(displayId)) return false;
     return resolutions?.request(displayId, displayKey, mode) || false;
+  },
+  requestPrivacyToggle() {
+    const privacy = pc?.crossdeskPrivacy;
+    if (!privacy || control.viewOnly || !privacy.desktopAvailable) return false;
+    const wantEnable = !privacy.active();
+    const requestId = privacy.begin(Date.now(), false);
+    if (requestId < 0) return false;
+    const sent = control.sendPrivacyCommand?.(
+      wantEnable ? 1 : 2, true) || false;
+    if (!sent) privacy.failed(requestId);
+    window.CrossDeskSessionControls?.renderPrivacy();
+    return sent;
   },
   disconnect,
 };

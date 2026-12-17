@@ -98,6 +98,7 @@
       // preferences once and applies them before allowing screen capture.
       this.advertised = this.send({ type: 3, host_info: {
         host_name: "Web 浏览器", display_num: 0, displays: [], platform: "unknown",
+        supports_privacy_screen: true,
         preferred_display_resolutions: this.store.load(),
       } });
     }

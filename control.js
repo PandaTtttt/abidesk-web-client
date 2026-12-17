@@ -5,6 +5,8 @@
     audio_capture: 2,
     host_infomation: 3,
     display_id: 4,
+    privacy_command: 9,
+    privacy_status: 10,
   };
 
   const MouseFlag = {
@@ -668,6 +670,15 @@
         display_id: numericId | 0,
       };
       this.send(action);
+    }
+
+    sendPrivacyCommand(flag, blockLocalInput = true) {
+      const value = Number(flag);
+      if (!Number.isInteger(value) || value < 0 || value > 3) return false;
+      return this.send({
+        type: ControlType.privacy_command,
+        privacy_command: { flag: value, block_local_input: !!blockLocalInput },
+      });
     }
 
     sendRawMessage(raw) {
