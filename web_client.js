@@ -49,6 +49,7 @@ const DEFAULT_CONFIG = {
   iceDisconnectedTimeoutMs: 5000,
   interactionGuardEnabled: true,
   interactionGuardScope: "video", // "video" | "global" | "none"
+  idleMinutes: 0,
   clientTag: "web",
 };
 const CONFIG = Object.assign({}, DEFAULT_CONFIG, window.CROSSDESK_CONFIG || {});
@@ -1726,6 +1727,63 @@ function sendLeaveRequest() {
   );
 }
 
+const IDLE_NOTICE = "长时间没有操作，远程已自动断开";
+let idleTimer = null;
+let idleActive = false;
+
+function idleLimitMs() {
+  const minutes = Number(window.BI_DESK_IDLE ?? CONFIG.idleMinutes ?? 0);
+  return Number.isFinite(minutes) && minutes > 0 ? minutes * 60000 : 0;
+}
+
+function clearIdleTimer() {
+  if (idleTimer === null) return;
+  clearTimeout(idleTimer);
+  idleTimer = null;
+}
+
+function scheduleIdleTimeout() {
+  clearIdleTimer();
+  if (!idleActive) return;
+  const limit = idleLimitMs();
+  if (!limit) return;
+  idleTimer = setTimeout(() => {
+    idleTimer = null;
+    if (!idleActive || !isConnectionSessionActive) return;
+    endIdleSession();
+  }, limit);
+}
+
+function startIdleWatch() {
+  stopIdleWatch();
+  idleActive = true;
+  scheduleIdleTimeout();
+}
+
+function stopIdleWatch() {
+  idleActive = false;
+  clearIdleTimer();
+}
+
+function noteLocalInput() {
+  if (!idleActive || !isConnectionSessionActive) return;
+  scheduleIdleTimeout();
+}
+
+function endIdleSession() {
+  if (!isConnectionSessionActive) return;
+  stopIdleWatch();
+  disconnect();
+  setConnectionFeedback(IDLE_NOTICE, "error");
+  if (typeof fetch === "function") {
+    try {
+      fetch("/desk/idle", { method: "POST", keepalive: true }).catch(() => {});
+    } catch (_) { /* Ending the local session is enough if the portal is unreachable. */ }
+  }
+}
+
+if (control) control.onInputDispatched = noteLocalInput;
+
 function connect() {
   if (!elements.connectBtn || !elements.disconnectBtn || !elements.media) return;
   if (isConnectionSessionActive) return;
@@ -1751,6 +1809,7 @@ function connect() {
   };
   window.CrossDeskIceDiagnostics = null;
   isConnectionSessionActive = true;
+  startIdleWatch();
   elements.connectBtn.style.display = "none";
   elements.disconnectBtn.style.display = "inline-block";
   elements.media.style.display = "flex";
@@ -1783,6 +1842,7 @@ function disconnect() {
   if (!elements.connectBtn || !elements.disconnectBtn || !elements.media) return;
   control?.setDataChannel(null);
   isConnectionSessionActive = false;
+  stopIdleWatch();
   reportSession();
   sessionTicket = null;
   clearConnectionTimeout();

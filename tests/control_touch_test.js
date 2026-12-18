@@ -241,3 +241,37 @@ test("virtual mouse buttons still click and drag", () => {
   assert.deepEqual(c.clicks(), [1, 2, 3, 4]);
   assert.ok(c.messages.some(({ flag }) => flag === 0));
 });
+
+test("activity is reported only after mouse or keyboard input is dispatched", () => {
+  const c = createControl({ mode: "absolute", desktop: true });
+  let activity = 0;
+  c.control.onInputDispatched = () => activity++;
+
+  c.pointer("pointerdown", 0, "mouse");
+  c.pointer("pointerup", 0, "mouse");
+  assert.ok(activity >= 2, `mouse click activity=${activity}`);
+
+  let before = activity;
+  c.control.send({ type: 4, display_id: 0 });
+  c.control.send({ type: 11, video_settings: { fps: 60 } });
+  assert.equal(activity, before, "display and settings actions are not user input");
+
+  before = activity;
+  c.control.sendMouseAction({ x: 0.5, y: 0.5, flag: 7, scroll: 1 });
+  assert.equal(activity, before + 1, "wheel counts as dispatched mouse input");
+  c.control.sendKeyboardAction(65, true);
+  assert.equal(activity, before + 2, "keyboard counts as dispatched input");
+
+  before = activity;
+  c.control.setViewOnly(true);
+  c.control.sendKeyboardAction(66, true);
+  c.pointer("pointerdown", 0, "mouse");
+  assert.equal(activity, before, "view-only does not dispatch input");
+
+  c.control.setViewOnly(false);
+  c.control.setDataChannel(null);
+  before = activity;
+  c.control.sendKeyboardAction(67, true);
+  c.control.sendMouseAction({ x: 0.5, y: 0.5, flag: 1 });
+  assert.equal(activity, before, "closed channel does not dispatch input");
+});

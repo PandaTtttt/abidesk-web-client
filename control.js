@@ -368,6 +368,7 @@
       this.pendingMotion = null;
       this.motionTimer = null;
       this.lastMotionAt = 0;
+      this.onInputDispatched = null;
       this.elements = {
         video: document.getElementById("video"),
         mediaContainer: document.getElementById("media"),
@@ -561,6 +562,7 @@
           channel.send(JSON.stringify({ ...latest,
             _input_epoch: this.inputEpoch, _input_seq: ++this.inputSequence }));
           this.lastMotionAt = Date.now();
+          this.noteInputDispatched();
         } catch (err) {
           // The next position supersedes a failed datagram; never queue old moves.
         }
@@ -587,11 +589,20 @@
         }
         const payload = JSON.stringify(action);
         this.dataChannel.send(payload);
+        if (action.type === ControlType.mouse || action.type === ControlType.keyboard) {
+          this.noteInputDispatched();
+        }
         return true;
       } catch (err) {
         console.error("CrossDeskControl: failed to send action", err);
         return false;
       }
+    }
+
+    noteInputDispatched() {
+      try {
+        this.onInputDispatched?.();
+      } catch (_) { /* Activity reporting must not break input dispatch. */ }
     }
 
     sendTouchMouseAction(flag, scroll = 0) {
